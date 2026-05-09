@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package notification.v1;
+
+option go_package = "github.com/nsosyal/notification-service/gen/proto/notification/v1;notificationv1";
+
+// NotificationType represents the type of notification event.
+enum NotificationType {
+  NOTIFICATION_TYPE_UNSPECIFIED = 0;
+  NOTIFICATION_TYPE_LIKE        = 1;
+  NOTIFICATION_TYPE_COMMENT     = 2;
+  NOTIFICATION_TYPE_FOLLOW      = 3;
+  NOTIFICATION_TYPE_MENTION     = 4;
+  NOTIFICATION_TYPE_SYSTEM      = 5;
+}
+
+// Notification is the core domain model.
+message Notification {
+  string           id           = 1;
+  string           user_id      = 2;
+  string           sender_id    = 3;
+  NotificationType type         = 4;
+  string           title        = 5;
+  string           body         = 6;
+  string           reference_id = 7; // related post/comment ID
+  bool             is_read      = 8;
+  int64            created_at   = 9; // Unix timestamp (seconds)
+}
+
+// ---------- Request / Response messages ----------
+
+message SendNotificationRequest {
+  string           user_id      = 1;
+  string           sender_id    = 2;
+  NotificationType type         = 3;
+  string           title        = 4;
+  string           body         = 5;
+  string           reference_id = 6;
+}
+
+message SendNotificationResponse {
+  Notification notification = 1;
+}
+
+message GetNotificationsRequest {
+  string user_id  = 1;
+  int32  page     = 2; // 1-based
+  int32  per_page = 3; // default 20, max 100
+}
+
+message GetNotificationsResponse {
+  repeated Notification notifications = 1;
+  int64                 total         = 2;
+  int32                 page          = 3;
+  int32                 per_page      = 4;
+}
+
+message MarkAsReadRequest {
+  string notification_id = 1;
+  string user_id         = 2; // for ownership validation
+}
+
+message MarkAsReadResponse {
+  bool success = 1;
+}
+
+message GetUnreadCountRequest {
+  string user_id = 1;
+}
+
+message GetUnreadCountResponse {
+  int64 count = 1;
+}
+
+// StreamNotificationsRequest initiates a live notification stream.
+message StreamNotificationsRequest {
+  string user_id = 1;
+}
+
+// ---------- Service definition ----------
+
+service NotificationService {
+  // SendNotification creates a new notification and persists it.
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+
+  // GetNotifications returns paginated notifications for a user.
+  rpc GetNotifications(GetNotificationsRequest) returns (GetNotificationsResponse);
+
+  // MarkAsRead marks a single notification as read.
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
+
+  // GetUnreadCount returns the count of unread notifications for a user.
+  rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse);
+
+  // StreamNotifications (BONUS) streams live notifications to the client.
+  rpc StreamNotifications(StreamNotificationsRequest) returns (stream Notification);
+}

@@ -1,0 +1,16 @@
+-- notification_indexes.n1ql
+
+-- 1. Primary Index (opsiyonel ama geliştirme aşamasında genel sorgular için yararlı olabilir)
+CREATE PRIMARY INDEX `idx_primary_notifications` 
+ON `nsosyal`.`_default`.`notifications`;
+
+-- 2. User ID'ye göre listeleme ve tarih sıralaması için Index (En çok kullanılacak sorgu)
+-- GetNotifications listesi için: WHERE user_id = $uid ORDER BY created_at DESC
+CREATE INDEX `idx_notifications_user_created` 
+ON `nsosyal`.`_default`.`notifications` (user_id, created_at DESC);
+
+-- 3. Okunmamış bildirim sayısını getirmek için Index
+-- GetUnreadCount sorgusu için: WHERE user_id = $uid AND is_read = false
+CREATE INDEX `idx_notifications_unread_count` 
+ON `nsosyal`.`_default`.`notifications` (user_id) 
+WHERE is_read = false;

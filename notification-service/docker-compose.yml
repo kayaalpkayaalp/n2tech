@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  couchbase:
+    image: couchbase:enterprise-7.2.2
+    container_name: nsosyal_couchbase
+    ports:
+      - "8091-8096:8091-8096"
+      - "11210-11211:11210-11211"
+    environment:
+      - CB_ADMIN_USER=Administrator
+      - CB_ADMIN_PASS=password
+      - CB_BUCKET=nsosyal
+      - CB_BUCKET_RAMSIZE=256
+      - CB_SERVICES=kv,n1ql,index
+    volumes:
+      - cb_data:/opt/couchbase/var
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8091/pools"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nsosyal_notification
+    ports:
+      - "50051:50051" # gRPC
+      - "8080:8080"   # HTTP /metrics
+    environment:
+      - GRPC_PORT=50051
+      - HTTP_PORT=8080
+      - CB_CONN_STR=couchbase://couchbase
+      - CB_USER=Administrator
+      - CB_PASS=password
+      - CB_BUCKET=nsosyal
+      - CB_SCOPE=_default
+      - CB_COLLECTION=notifications
+    depends_on:
+      couchbase:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  cb_data:
